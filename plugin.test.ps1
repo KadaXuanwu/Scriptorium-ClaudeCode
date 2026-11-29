@@ -208,6 +208,10 @@ try {
     }
     # The plugin's own entry in scriptorium.json holds rules in Claude Code's syntax; one repeats a command's rule.
     $own = @{ allowedTools = ('{"allowedTools":["Bash(npm test:*)","Bash(git:*)"]}' | ConvertFrom-Json).allowedTools }
+    # The base's playbook in the queue folder: its Checkpoints part ends before the next part.
+    New-Item -ItemType Directory -Force (Join-Path $queue 'playbooks') | Out-Null
+    $playbook = Join-Path $queue 'playbooks/PLAYBOOK.md'
+    Set-Content $playbook "# Playbook`n`n**Turns.** Few.`n`n**Checkpoints:** at each:`n`n1. Push.`n2. Write the note.`n`nCompaction keeps the message.`n`n**Stop.** End.`n" -Encoding utf8
     $command = & $hooks.GetCommand (New-Context @{ Run = $run; Settings = $own })
     $mcp = Join-Path $queue 'mcp.json'
     $settingsFile = Join-Path $queue 'run-settings.json'
@@ -220,6 +224,17 @@ try {
     $settings = Get-Content $settingsFile -Raw | ConvertFrom-Json
     Assert-Equal ($settings.permissions.allow -join ',') 'Bash(git:*),Bash(gh:*),Bash(unity command:*),Bash(npm test:*),Bash(dotnet:*),mcp__Docs' 'the commands as tool rules, the plugin''s own rules, the older form''s rules, each MCP server once'
     Assert-Equal "$($settings.advisorModel) $($settings.includeCoAuthoredBy) $($settings.disableBundledSkills) $($settings.syncClaudeAiSkills) '$($settings.attribution.commit)'" "claude-fable-5-2 False True False ''" 'the run''s settings'
+    # After a compaction the run gets the playbook's Checkpoints part again, from a file that a hook prints.
+    $note = Join-Path $queue 'after-compact.md'
+    $hook = $settings.hooks.SessionStart[0]
+    Assert-Equal "$(@($settings.hooks.SessionStart).Count) $($hook.matcher) $($hook.hooks[0].type) $($hook.hooks[0].command)" "1 compact command cat `"$($note.Replace('\', '/'))`"" 'the hook after a compaction'
+    $noteText = (Get-Content $note -Raw) -replace "`r", ''
+    Assert-Equal ($noteText -replace '^[^:]+: *\s*', '') "**Checkpoints:** at each:`n`n1. Push.`n2. Write the note.`n`nCompaction keeps the message." 'the Checkpoints part alone, after one line that says why'
+    # A playbook with no such part: one line that names the playbook. No playbook: no hook.
+    Set-Content $playbook "# Playbook`n`n**Turns.** Few.`n" -Encoding utf8
+    & $hooks.GetCommand (New-Context @{ Run = $run; Settings = $own }) | Out-Null
+    Assert-Equal (Get-Content $note -Raw) "Your context was compacted. Read the checkpoint rules of $($playbook.Replace('\', '/')) again." 'a playbook with no Checkpoints part'
+    Remove-Item (Join-Path $queue 'playbooks') -Recurse -Force
     $servers = (Get-Content $mcp -Raw | ConvertFrom-Json).mcpServers
     Assert-Equal "$(@($servers.PSObject.Properties).Count) $($servers.Docs.command) $($servers.Docs.type)" '1 docs stdio' 'the MCP config'
     # A resumed run with no advisor, no effort, no cap and no compact size, on the command-line login.
@@ -229,7 +244,7 @@ try {
     Assert-Equal (($command.Arguments -join ' ') -replace [regex]::Escape($queue), 'Q' -replace '--disallowedTools "[^"]+"', '--disallowedTools T') ('-p "Go on." --resume s-1 --permission-mode auto --mcp-config "Q' + [IO.Path]::DirectorySeparatorChar + 'mcp.json" --strict-mcp-config --settings "Q' + [IO.Path]::DirectorySeparatorChar + 'run-settings.json" --disallowedTools T --output-format stream-json --verbose --model claude-opus-5-5') 'the arguments of a resumed run'
     Assert-Equal "$($null -eq $command.Env.CLAUDE_CONFIG_DIR) $($command.Env.CLAUDE_CODE_DISABLE_ADVISOR_TOOL) $($command.Env.ContainsKey('CLAUDE_CODE_AUTO_COMPACT_WINDOW'))" 'True 1 False' 'no login folder, the advisor off, no compact window'
     Assert-Equal (Get-Content $mcp -Raw) '{"mcpServers":{}}' 'an MCP config with no server'
-    Assert-Equal ((Get-Content $settingsFile -Raw | ConvertFrom-Json).PSObject.Properties.Name -contains 'advisorModel') $false 'no advisor in the settings'
+    Assert-Equal (((Get-Content $settingsFile -Raw | ConvertFrom-Json).PSObject.Properties.Name | Where-Object { $_ -in 'advisorModel', 'hooks' }) -join ',') '' 'no advisor in the settings, and no hook with no playbook'
 
     # A probe: the base runs the command, and ReadProbe reads what it printed. The Fable limit counts as the plan's.
     $probe = & $hooks.GetProbe (New-Context @{ Login = $folder; Dir = $root })

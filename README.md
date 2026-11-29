@@ -89,6 +89,7 @@ from run logs, with its date: measure again after a Claude Code update.
 | 🎛️ | The advisor is set for each run | `advisorModel` in the run's settings file, else `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`: a login's own advisor never runs unasked. |
 | 📏 | A bare request for a reading | Ping and the workers' usage reading send one word to the smallest model with no tools, settings, plugins or skills and a one-line system prompt: about 900 tokens (2026-11-20). A refused one costs nothing. |
 | 🗜️ | Compact with the run's own arguments | `/compact` on a held session gets the same arguments as the run, so its cache holds and the summary is cheap. |
+| 📌 | The checkpoint rules again after a compaction | A compaction keeps the job's message and each playbook rule only in short. A `SessionStart` hook for `compact` in the run's settings file prints the Checkpoints part of the base's playbook into the context (`after-compact.md` in the queue folder): about 260 tokens after each compaction (2026-11-30), nothing in the prompt and no turn of the run. |
 | 📐 | A compact size for each complexity | `CLAUDE_CODE_AUTO_COMPACT_WINDOW` from the complexity's compact size: a run never carries more context than its owner set. |
 | 💰 | A cap for one run | `--max-budget-usd` from `runCap`: a run that goes wrong ends there. |
 | 🧱 | One Bash call for independent commands | The playbook has a run chain the calls that do not need each other's result in one call ([PLAYBOOK.md](PLAYBOOK.md)). A trial, as in the base. |
@@ -128,7 +129,7 @@ The two files of a run are in the worker's queue folder: `mcp.json` and `run-set
 | `SignOut` | Runs `claude auth logout` for a folder of its own. Never for the command-line login |
 | `GetProbe` | Gives the base a request of one word to the smallest model with no tools, settings, plugins or skills and a one-line system prompt (Token savings). It shows the account's usage and whether the account takes requests. A refused one costs nothing. The base runs it, with a time limit |
 | `ReadProbe` | Reads the usage, the reply and the refusal from what the probe printed. The limit of a window of some models counts as the plan's limit here |
-| `GetCommand` | Writes `mcp.json` and `run-settings.json` and gives the base the `claude -p` command of a run |
+| `GetCommand` | Writes `mcp.json`, `run-settings.json` and `after-compact.md` (what the run gets again after a compaction) and gives the base the `claude -p` command of a run |
 | `GetCompact` | Gives the base `claude -p /compact --resume` on a held session with the run's own arguments, so its cache holds. The base runs it, with a time limit |
 | `ReadCompact` | Reads the session's size before and after from what the compaction printed. Gives no line for one that failed |
 | `ReadUsage` | Reads the windows from a log's last (or first) `rate_limit_event` |
