@@ -117,7 +117,7 @@ This plugin still reads them.
 - **No attribution:** Claude Code's own commit and PR attribution is off.
 - **The checkpoint rules again after a compaction:** a compaction keeps the job's message, and each playbook rule
   only in short. A `SessionStart` hook for `compact` in the run's settings file prints the Checkpoints part of the
-  base's playbook into the context: about 260 tokens after each compaction (2026-11-30), nothing in the prompt and
+  base's playbook into the context: about 1,000 characters after each compaction (2026-11-30), nothing in the prompt and
   no turn of the run.
 
 The three files of a run are in the worker's queue folder: `mcp.json`, `run-settings.json` and `after-compact.md`.
