@@ -381,6 +381,22 @@ function Get-ToolRules($run, $own) {
     return @($rules | Select-Object -Unique)
 }
 
+# What a run gets again after each compaction of its context: the Checkpoints part of the base's playbook, from the
+# copy in the run's queue folder. A compaction keeps the job's message and each playbook rule only in short, and a
+# run then wrote a progress note that the page could not read. '' with no playbook there; with a playbook that has no
+# such part, one line that names the playbook, so a renamed part does not end the guard without a sign.
+function Get-AfterCompact([string] $queueDir) {
+    $playbook = Join-Path $queueDir 'playbooks/PLAYBOOK.md'
+    if (-not (Test-Path $playbook)) {
+        return ''
+    }
+    $part = [regex]::Match([System.IO.File]::ReadAllText($playbook), '(?ms)^\*\*Checkpoints:\*\*.*?(?=^\*\*)').Value.Trim()
+    if (-not $part) {
+        return "Your context was compacted. Read the checkpoint rules of $($playbook.Replace('\', '/')) again."
+    }
+    return "Your context was compacted, and the playbooks are not in it any more. Their part on checkpoints:`n`n$part"
+}
+
 # The command of a run, or with -Compact of the compaction of its session: @{ FilePath; Arguments; Env }. It writes
 # the run's two files into the worker's queue folder: mcp.json (the plugins' MCP servers; always one, so only they
 # load) and run-settings.json.
@@ -390,6 +406,9 @@ function Get-ToolRules($run, $own) {
 #   --allowedTools value is not sure to keep such a rule whole.
 # - The advisor on with the run's (the settings name its model), else off, also where the login's own settings name
 #   one: a run of the queue gets only the queue's advisor. Each advisor call reads the whole session again, uncached.
+# - A hook that prints after-compact.md (Get-AfterCompact) into the context after each compaction: nothing in the
+#   prompt and no turn of the run, as the run would need to read the part itself. `cat` is in Git Bash, sh and
+#   PowerShell, the shells that Claude Code runs a hook's command in.
 # - The same arguments for the run and for its compaction: the cache holds only for the same model, tools and settings.
 #   The cap (--max-budget-usd) and the compact window are the run's alone.
 function Get-RunCommand($ctx, [switch] $Compact) {
@@ -400,9 +419,17 @@ function Get-RunCommand($ctx, [switch] $Compact) {
     $runSettings = Join-Path $ctx.QueueDir 'run-settings.json'
     $advisorSetting = if ($run.Advisor) { ",`"advisorModel`":`"$($run.Advisor)`"" } else { '' }
     $allow = ConvertTo-Json -InputObject @(Get-ToolRules $run $ctx.Settings.allowedTools) -Compress
+    $hookSetting = ''
+    $afterCompact = Get-AfterCompact $ctx.QueueDir
+    if ($afterCompact) {
+        $note = Join-Path $ctx.QueueDir 'after-compact.md'
+        [System.IO.File]::WriteAllText($note, $afterCompact)
+        $hookSetting = ',"hooks":' + (ConvertTo-Json -Depth 6 -Compress -InputObject @{
+                SessionStart = @(@{ matcher = 'compact'; hooks = @(@{ type = 'command'; command = "cat `"$($note.Replace('\', '/'))`"" }) }) })
+    }
     [System.IO.File]::WriteAllText($runSettings, '{"includeCoAuthoredBy":false,"attribution":{"commit":"","pr":""},' +
         '"disableBundledSkills":true,"syncClaudeAiSkills":false,' +
-        '"permissions":{"allow":' + $allow + '}' + $advisorSetting + '}')
+        '"permissions":{"allow":' + $allow + '}' + $advisorSetting + $hookSetting + '}')
     $sessionArgs = @('--permission-mode', 'auto', '--mcp-config', "`"$mcpConfig`"",
         '--strict-mcp-config', '--settings', "`"$runSettings`"",
         '--disallowedTools', "`"$UnusedTools`"", '--output-format', 'stream-json', '--verbose',

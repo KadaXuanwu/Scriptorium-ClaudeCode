@@ -115,8 +115,12 @@ the older form: every provider gets them, so a project with workers on another t
 This plugin still reads them.
 - **Only the plugins' MCP servers, no unused tool and no unused skill** (Token savings, above).
 - **No attribution:** Claude Code's own commit and PR attribution is off.
+- **The checkpoint rules again after a compaction:** a compaction keeps the job's message, and each playbook rule
+  only in short. A `SessionStart` hook for `compact` in the run's settings file prints the Checkpoints part of the
+  base's playbook into the context: about 1,000 characters after each compaction (2026-11-30), nothing in the prompt and
+  no turn of the run.
 
-The two files of a run are in the worker's queue folder: `mcp.json` and `run-settings.json`.
+The three files of a run are in the worker's queue folder: `mcp.json`, `run-settings.json` and `after-compact.md`.
 
 ## What each hook does
 
@@ -128,7 +132,7 @@ The two files of a run are in the worker's queue folder: `mcp.json` and `run-set
 | `SignOut` | Runs `claude auth logout` for a folder of its own. Never for the command-line login |
 | `GetProbe` | Gives the base a request of one word to the smallest model with no tools, settings, plugins or skills and a one-line system prompt (Token savings). It shows the account's usage and whether the account takes requests. A refused one costs nothing. The base runs it, with a time limit |
 | `ReadProbe` | Reads the usage, the reply and the refusal from what the probe printed. The limit of a window of some models counts as the plan's limit here |
-| `GetCommand` | Writes `mcp.json` and `run-settings.json` and gives the base the `claude -p` command of a run |
+| `GetCommand` | Writes `mcp.json`, `run-settings.json` and `after-compact.md` (what the run gets again after a compaction) and gives the base the `claude -p` command of a run |
 | `GetCompact` | Gives the base `claude -p /compact --resume` on a held session with the run's own arguments, so its cache holds. The base runs it, with a time limit |
 | `ReadCompact` | Reads the session's size before and after from what the compaction printed. Gives no line for one that failed |
 | `ReadUsage` | Reads the windows from a log's last (or first) `rate_limit_event` |
