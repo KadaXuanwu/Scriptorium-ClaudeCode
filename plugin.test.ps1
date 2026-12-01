@@ -203,7 +203,7 @@ try {
     # folder, the cap; the login, the advisor switch and the compact window as variables.
     $run = @{
         Prompt = 'Do ticket #5.'; Session = ''; Model = 'claude-opus-5-5'; Effort = 'high'; Advisor = 'claude-fable-5-2'; CompactAt = 250000; Cap = 60
-        Login = $folder; Commands = @('git', 'gh', 'unity command'); Tools = @('Bash(dotnet:*)', 'mcp__Docs'); Dir = $root; AddDirs = @('D:/Work/App-w1')
+        Login = $folder; Name = 'claude "fast" (1)'; Commands = @('git', 'gh', 'unity command'); Tools = @('Bash(dotnet:*)', 'mcp__Docs'); Dir = $root; AddDirs = @('D:/Work/App-w1')
         McpServers = [ordered]@{ Docs = @{ type = 'stdio'; command = 'docs' } }
     }
     # The plugin's own entry in scriptorium.json holds rules in Claude Code's syntax; one repeats a command's rule.
@@ -218,7 +218,7 @@ try {
     Assert-Equal ((Split-Path $command.FilePath -Leaf) -replace '\.cmd$', '') 'claude' 'the claude command on the PATH'
     $expected = @('-p', '"Do ticket #5."', '--permission-mode', 'auto', '--mcp-config', "`"$mcp`"", '--strict-mcp-config', '--settings', "`"$settingsFile`"",
         '--disallowedTools', "`"$(& $module { $UnusedTools })`"", '--output-format', 'stream-json', '--verbose', '--model', 'claude-opus-5-5',
-        '--effort', 'high', '--add-dir', '"D:/Work/App-w1"', '--max-budget-usd', '60') -join ' '
+        '--effort', 'high', '--name', '"claude fast (1)"', '--add-dir', '"D:/Work/App-w1"', '--max-budget-usd', '60') -join ' '
     Assert-Equal ($command.Arguments -join ' ') $expected 'the arguments of a run'
     Assert-Equal "$($command.Env.CLAUDE_CONFIG_DIR -eq $folder) $($null -eq $command.Env.CLAUDE_CODE_DISABLE_ADVISOR_TOOL) $($command.Env.CLAUDE_CODE_AUTO_COMPACT_WINDOW)" 'True True 283000' 'the login, the advisor on and the compact window'
     $settings = Get-Content $settingsFile -Raw | ConvertFrom-Json

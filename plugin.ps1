@@ -437,6 +437,10 @@ function Get-RunCommand($ctx, [switch] $Compact) {
     if ($run.Effort) {
         $sessionArgs += @('--effort', $run.Effort)
     }
+    # The worker's name on the page, as the session's name: other sessions list the run by it. A quote would end it.
+    if ($run.Name) {
+        $sessionArgs += @('--name', "`"$(([string]$run.Name).Replace('"', ''))`"")
+    }
     foreach ($dir in @($run.AddDirs | Where-Object { $_ })) {
         $sessionArgs += @('--add-dir', "`"$dir`"")
     }
