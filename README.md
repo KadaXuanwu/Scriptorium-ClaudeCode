@@ -84,6 +84,7 @@ from run logs, with its date: measure again after a Claude Code update.
 | | What | How |
 | - | ---- | --- |
 | 🚫 | Unused tools blocked | `--disallowedTools` with the tools no run used (`$UnusedTools` in [plugin.ps1](plugin.ps1)): 4,750 tokens less on every turn (631 logs, 2026-11-18). |
+| 🤖 | Subagents only where the owner sets them | The tool that starts subagents (`Task`) is blocked too: 2,706 tokens less on every turn (2026-12-09, one request with it against one without). A run gets it when its complexity has subagents on (`subagents` in `scriptorium.json`, or the switch in a worker's Config). |
 | 🧩 | No unused skills | Claude Code's built-in skills and the claude.ai account's are off (`disableBundledSkills`, `syncClaudeAiSkills`): 6,077 tokens less on every turn (2026-11-20). The project's and the plugins' skills stay. |
 | 🔌 | Only the plugins' MCP servers | `--mcp-config` with `--strict-mcp-config`: no server of the login or the project loads its tools into a run. |
 | 🎛️ | The advisor is set for each run | `advisorModel` in the run's settings file, else `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`: a login's own advisor never runs unasked. |
@@ -114,6 +115,8 @@ Only Claude Code reads them there. `allowedTools` at the top of `scriptorium.jso
 the older form: every provider gets them, so a project with workers on another tool sends it Claude Code's rules too.
 This plugin still reads them.
 - **Only the plugins' MCP servers, no unused tool and no unused skill** (Token savings, above).
+- **Subagents, where the run's complexity has them on:** the run then has the `Task` tool. A subagent gets the run's
+  tools and rules: no `WebFetch` and no `WebSearch`, as the run itself.
 - **No attribution:** Claude Code's own commit and PR attribution is off.
 - **The checkpoint rules again after a compaction:** a compaction keeps the job's message, and each playbook rule
   only in short. A `SessionStart` hook for `compact` in the run's settings file prints the Checkpoints part of the

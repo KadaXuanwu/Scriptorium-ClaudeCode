@@ -19,6 +19,8 @@ function Read-PluginModels {
 # never called, 1,977 tokens. Skill and ToolSearch stay: without them the tools Claude Code holds back load in full.
 # PowerShell (trial): 3,800 tokens, 749 calls against 40,868 of Bash; the run's one shell is Bash (PLAYBOOK.md, One
 # shell). Glob: 275 tokens, 10 calls in 328 logs; a run finds files with Grep and Bash.
+# Task, the tool that starts subagents: 2,706 tokens (2026-12-09, one request with it against one without). A run whose
+# complexity has subagents on gets it (Get-RunCommand).
 $UnusedTools = 'Task,CronCreate,CronDelete,CronList,DesignSync,EnterWorktree,ExitWorktree,ListAgents,NotebookEdit,' +
     'PushNotification,RemoteTrigger,ReportFindings,SendMessage,WebFetch,WebSearch,Workflow,PowerShell,Glob'
 
@@ -316,6 +318,8 @@ function Get-RunNumbers([string] $text) {
         }
     }
     $sizes = @($context.Values)
+    # shortcut: a subagent on another model than the run's counts as the advisor's cost, split them when runs give
+    # their subagents a model of their own.
     $advisorCost = 0.0
     if ($result -and $model) {
         foreach ($entry in @($result.modelUsage.PSObject.Properties)) {
@@ -409,6 +413,8 @@ function Get-AfterCompact([string] $queueDir) {
 # - A hook that prints after-compact.md (Get-AfterCompact) into the context after each compaction: nothing in the
 #   prompt and no turn of the run, as the run would need to read the part itself. `cat` is in Git Bash, sh and
 #   PowerShell, the shells that Claude Code runs a hook's command in.
+# - The tool that starts subagents (Task) only for a run whose complexity has them on (the base's docs/CONFIG.md,
+#   Subagents). A subagent gets the run's tools and rules, so it has no web tool either.
 # - The same arguments for the run and for its compaction: the cache holds only for the same model, tools and settings.
 #   The cap (--max-budget-usd) and the compact window are the run's alone.
 function Get-RunCommand($ctx, [switch] $Compact) {
@@ -430,9 +436,10 @@ function Get-RunCommand($ctx, [switch] $Compact) {
     [System.IO.File]::WriteAllText($runSettings, '{"includeCoAuthoredBy":false,"attribution":{"commit":"","pr":""},' +
         '"disableBundledSkills":true,"syncClaudeAiSkills":false,' +
         '"permissions":{"allow":' + $allow + '}' + $advisorSetting + $hookSetting + '}')
+    $blocked = if ($run.Subagents) { ($UnusedTools -split ',' | Where-Object { $_ -ne 'Task' }) -join ',' } else { $UnusedTools }
     $sessionArgs = @('--permission-mode', 'auto', '--mcp-config', "`"$mcpConfig`"",
         '--strict-mcp-config', '--settings', "`"$runSettings`"",
-        '--disallowedTools', "`"$UnusedTools`"", '--output-format', 'stream-json', '--verbose',
+        '--disallowedTools', "`"$blocked`"", '--output-format', 'stream-json', '--verbose',
         '--model', $run.Model)
     if ($run.Effort) {
         $sessionArgs += @('--effort', $run.Effort)

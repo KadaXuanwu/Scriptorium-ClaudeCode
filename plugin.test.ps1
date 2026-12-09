@@ -246,6 +246,11 @@ try {
     Assert-Equal (Get-Content $mcp -Raw) '{"mcpServers":{}}' 'an MCP config with no server'
     Assert-Equal (((Get-Content $settingsFile -Raw | ConvertFrom-Json).PSObject.Properties.Name | Where-Object { $_ -in 'advisorModel', 'hooks' }) -join ',') '' 'no advisor in the settings, and no hook with no playbook'
 
+    # A run whose complexity has subagents on: the tool that starts them is not blocked, and nothing else changes.
+    $command = & $hooks.GetCommand (New-Context @{ Run = $bareRun + @{ Subagents = $true } })
+    $blocked = [regex]::Match($command.Arguments -join ' ', '--disallowedTools "([^"]+)"').Groups[1].Value
+    Assert-Equal "Task,$blocked" (& $module { $UnusedTools }) 'a run with subagents: every unused tool but Task is blocked'
+
     # A probe: the base runs the command, and ReadProbe reads what it printed. The Fable limit counts as the plan's.
     $probe = & $hooks.GetProbe (New-Context @{ Login = $folder; Dir = $root })
     Assert-Equal "$((Split-Path $probe.FilePath -Leaf) -replace '\.cmd$', '') $($probe.Env.CLAUDE_CONFIG_DIR -eq $folder)" 'claude True' 'the probe command and its login'
