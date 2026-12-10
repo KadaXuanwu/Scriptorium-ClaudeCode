@@ -403,7 +403,11 @@ function Get-AfterCompact([string] $queueDir) {
     if (-not $part) {
         return "Your context was compacted. Read the checkpoint rules of $($playbook.Replace('\', '/')) again."
     }
-    return "Your context was compacted, and the playbooks are not in it any more. Their part on checkpoints:`n`n$part"
+    # This plugin's rule on stopped background work too: a run needs it at a wakeup, long after it read the playbook.
+    $stopped = [regex]::Match([System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'PLAYBOOK.md')),
+        '(?ms)^\*\*Stopped background work\.\*\*.*?(?=^\*\*)').Value.Trim()
+    return "Your context was compacted, and the playbooks are not in it any more. Their part on checkpoints:`n`n$part" +
+        $(if ($stopped) { "`n`n$stopped" })
 }
 
 # The command of a run, or with -Compact of the compaction of its session: @{ FilePath; Arguments; Env }. It writes

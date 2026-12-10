@@ -120,13 +120,17 @@ This plugin still reads them.
 - **60 minutes for background work:** a run that ends its turn to wait for a subagent or a background Bash job waits
   up to 60 minutes after its last turn (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`; Claude Code's own limit is 10 minutes).
   Then Claude Code stops that work. A run with nothing else to wait for ends there: with no PR and no question, its
-  ticket is parked as a stuck run. A run that scheduled a wakeup (`ScheduleWakeup`) goes on: one was seen to wait
-  for its stopped subagent as if it still worked (2026-12-10).
+  ticket is parked as a stuck run. A run that scheduled a wakeup (`ScheduleWakeup`) goes on, and Claude Code does not
+  tell it of the stop: runs were seen to wait for a stopped subagent as if it still worked (2026-12-10). So the
+  playbook has a run read its `.err` file at each wakeup and end when its work was stopped ([PLAYBOOK.md](PLAYBOOK.md),
+  Stopped background work). The wakeup tool is not blocked: runs wait with it for work outside Claude Code, such as
+  a test run in the Unity editor (502 calls in 143 of 862 logs of one project's workers).
 - **No attribution:** Claude Code's own commit and PR attribution is off.
 - **The checkpoint rules again after a compaction:** a compaction keeps the job's message, and each playbook rule
   only in short. A `SessionStart` hook for `compact` in the run's settings file prints the Checkpoints part of the
   base's playbook into the context: about 1,000 characters after each compaction (2026-11-30), nothing in the prompt and
-  no turn of the run.
+  no turn of the run. This plugin's rule on stopped background work follows it (about 500 characters): a run needs it
+  at a wakeup, which may come long after a compaction.
 
 The three files of a run are in the worker's queue folder: `mcp.json`, `run-settings.json` and `after-compact.md`.
 

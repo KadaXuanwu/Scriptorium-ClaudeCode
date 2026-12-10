@@ -12,5 +12,11 @@ call that chains them with `;` (Turns).
 **Compaction.** Claude Code compacts your context when it grows large: the checkpoint's commit and `progress.json` are
 what you find again after it (Checkpoints).
 
+**Stopped background work.** Claude Code stops a subagent or a background job that still runs 60 minutes after your
+last turn, and does not tell you. So at each wakeup, before you wait again for such work, read the end of the newest
+`.err` file in the queue folder's `logs`. A line `Background tasks still running … stopping them` names what was
+stopped: it will never report. Do not wait for it and do not start it again. Commit and push what you have, say in
+one line what was stopped, and end the run with no new wakeup: the ticket then waits for the owner.
+
 **No AI attribution anywhere:** no `Co-Authored-By`, no "Generated with Claude Code" line, in commits, PR descriptions
 or comments.
