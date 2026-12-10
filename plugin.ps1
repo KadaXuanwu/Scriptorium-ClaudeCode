@@ -35,6 +35,11 @@ $BareRequestArgs = @('--tools=', '--system-prompt', '"Reply with one dot."', '--
 # measured with Claude Code 2.1.323). So models.json's `compactRange` is 67000 to 967000.
 $CompactLead = 33000
 
+# How long a run that ended its turn may wait for its background work (a subagent, a Bash job), in milliseconds:
+# 60 minutes. Claude Code's own 10 minutes ended runs whose subagent still worked (CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS;
+# measured with Claude Code 2.1.323). Not 0, which is no limit: nothing else ends a run whose subagent hangs.
+$BackgroundWaitMs = 3600000
+
 # The SHA-256 of a text, in lowercase hex.
 function Get-TextHash([string] $text) {
     $sha = [System.Security.Cryptography.SHA256]::Create()
@@ -453,6 +458,7 @@ function Get-RunCommand($ctx, [switch] $Compact) {
     }
     $variables = Get-LoginEnv ([string]$run.Login)
     $variables['CLAUDE_CODE_DISABLE_ADVISOR_TOOL'] = $(if ($run.Advisor) { $null } else { '1' })
+    $variables['CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS'] = [string]$BackgroundWaitMs
     if ($Compact) {
         $arguments = @('-p', '/compact', '--resume', $run.Session) + $sessionArgs
     } else {

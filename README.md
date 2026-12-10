@@ -117,6 +117,11 @@ This plugin still reads them.
 - **Only the plugins' MCP servers, no unused tool and no unused skill** (Token savings, above).
 - **Subagents, where the run's complexity has them on:** the run then has the `Task` tool. A subagent gets the run's
   tools and rules: no `WebFetch` and no `WebSearch`, as the run itself.
+- **60 minutes for background work:** a run that ends its turn to wait for a subagent or a background Bash job waits
+  up to 60 minutes after its last turn (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`; Claude Code's own limit is 10 minutes).
+  Then Claude Code stops that work. A run with nothing else to wait for ends there: with no PR and no question, its
+  ticket is parked as a stuck run. A run that scheduled a wakeup (`ScheduleWakeup`) goes on: one was seen to wait
+  for its stopped subagent as if it still worked (2026-12-10).
 - **No attribution:** Claude Code's own commit and PR attribution is off.
 - **The checkpoint rules again after a compaction:** a compaction keeps the job's message, and each playbook rule
   only in short. A `SessionStart` hook for `compact` in the run's settings file prints the Checkpoints part of the

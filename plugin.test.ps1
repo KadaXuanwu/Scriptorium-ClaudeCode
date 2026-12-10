@@ -250,6 +250,8 @@ try {
     $command = & $hooks.GetCommand (New-Context @{ Run = $bareRun + @{ Subagents = $true } })
     $blocked = [regex]::Match($command.Arguments -join ' ', '--disallowedTools "([^"]+)"').Groups[1].Value
     Assert-Equal "Task,$blocked" (& $module { $UnusedTools }) 'a run with subagents: every unused tool but Task is blocked'
+    # It is a resumed run too: it may wait 60 minutes for a subagent, not Claude Code's 10.
+    Assert-Equal $command.Env.CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS '3600000' 'a run waits 60 minutes for its background work'
 
     # A probe: the base runs the command, and ReadProbe reads what it printed. The Fable limit counts as the plan's.
     $probe = & $hooks.GetProbe (New-Context @{ Login = $folder; Dir = $root })
