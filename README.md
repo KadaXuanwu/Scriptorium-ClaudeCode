@@ -124,7 +124,10 @@ This plugin still reads them.
   tell it of the stop: runs were seen to wait for a stopped subagent as if it still worked (2026-12-10). So the
   playbook has a run read its `.err` file at each wakeup and end when its work was stopped ([PLAYBOOK.md](PLAYBOOK.md),
   Stopped background work). The wakeup tool is not blocked: runs wait with it for work outside Claude Code, such as
-  a test run in the Unity editor (502 calls in 143 of 862 logs of one project's workers).
+  a test run in the Unity editor (502 calls in 143 of 862 logs of one project's workers). Each turn of a run starts
+  the 60 minutes again, a wakeup's turn too (2026-12-10: with a limit of 170 seconds and wakeups 117 seconds apart,
+  a subagent of 215 seconds finished). So a run that wakes more often than every 60 minutes never meets the stop,
+  and nothing ends it when its subagent hangs.
 - **No attribution:** Claude Code's own commit and PR attribution is off.
 - **The checkpoint rules again after a compaction:** a compaction keeps the job's message, and each playbook rule
   only in short. A `SessionStart` hook for `compact` in the run's settings file prints the Checkpoints part of the
