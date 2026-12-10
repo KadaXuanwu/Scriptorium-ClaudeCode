@@ -129,7 +129,7 @@ This plugin still reads them.
 - **The checkpoint rules again after a compaction:** a compaction keeps the job's message, and each playbook rule
   only in short. A `SessionStart` hook for `compact` in the run's settings file prints the Checkpoints part of the
   base's playbook into the context: about 1,000 characters after each compaction (2026-11-30), nothing in the prompt and
-  no turn of the run. This plugin's rule on stopped background work follows it (about 500 characters): a run needs it
+  no turn of the run. This plugin's rule on stopped background work follows it (about 560 characters): a run needs it
   at a wakeup, which may come long after a compaction.
 
 The three files of a run are in the worker's queue folder: `mcp.json`, `run-settings.json` and `after-compact.md`.
