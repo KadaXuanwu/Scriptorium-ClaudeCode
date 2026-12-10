@@ -121,10 +121,9 @@ This plugin still reads them.
   up to 60 minutes after its last turn (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`; Claude Code's own limit is 10 minutes).
   Then Claude Code stops that work. A run with nothing else to wait for ends there: with no PR and no question, its
   ticket is parked as a stuck run. A run that scheduled a wakeup (`ScheduleWakeup`) goes on, and Claude Code does not
-  tell it of the stop: runs were seen to wait for a stopped subagent as if it still worked (2026-12-10). So the
-  playbook has a run read its `.err` file at each wakeup and end when its work was stopped ([PLAYBOOK.md](PLAYBOOK.md),
-  Stopped background work). The wakeup tool is not blocked: runs wait with it for work outside Claude Code, such as
-  a test run in the Unity editor (502 calls in 143 of 862 logs of one project's workers). Each turn of a run starts
+  tell it of the stop: runs were seen to wait for a stopped subagent as if it still worked (2026-12-10). The
+  wakeup tool is not blocked: runs wait with it for work outside Claude Code, such as a test run in the Unity editor
+  (502 calls in 143 of 862 logs of one project's workers). Each turn of a run starts
   the 60 minutes again, a wakeup's turn too (2026-12-10: with a limit of 170 seconds and wakeups 117 seconds apart,
   a subagent of 215 seconds finished). So a run that wakes more often than every 60 minutes never meets the stop,
   and nothing ends it when its subagent hangs.
@@ -132,8 +131,7 @@ This plugin still reads them.
 - **The checkpoint rules again after a compaction:** a compaction keeps the job's message, and each playbook rule
   only in short. A `SessionStart` hook for `compact` in the run's settings file prints the Checkpoints part of the
   base's playbook into the context: about 1,000 characters after each compaction (2026-11-30), nothing in the prompt and
-  no turn of the run. This plugin's rule on stopped background work follows it (about 560 characters): a run needs it
-  at a wakeup, which may come long after a compaction.
+  no turn of the run.
 
 The three files of a run are in the worker's queue folder: `mcp.json`, `run-settings.json` and `after-compact.md`.
 

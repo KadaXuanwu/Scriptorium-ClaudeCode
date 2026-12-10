@@ -229,10 +229,7 @@ try {
     $hook = $settings.hooks.SessionStart[0]
     Assert-Equal "$(@($settings.hooks.SessionStart).Count) $($hook.matcher) $($hook.hooks[0].type) $($hook.hooks[0].command)" "1 compact command cat `"$($note.Replace('\', '/'))`"" 'the hook after a compaction'
     $noteText = (Get-Content $note -Raw) -replace "`r", ''
-    $parts = ($noteText -replace '^[^:]+: *\s*', '') -split '(?m)\n\n(?=\*\*Stopped background work\.\*\*)'
-    Assert-Equal $parts[0] "**Checkpoints:** at each:`n`n1. Push.`n2. Write the note.`n`nCompaction keeps the message." 'the Checkpoints part, after one line that says why'
-    # Then this plugin's rule on stopped background work, whole and alone: a run needs it at a wakeup.
-    Assert-Equal "$($parts.Count) $($parts[1] -match '^\*\*Stopped background work\.\*\*[^*]+end the run[^*]+$')" '2 True' 'the rule on stopped background work after it'
+    Assert-Equal ($noteText -replace '^[^:]+: *\s*', '') "**Checkpoints:** at each:`n`n1. Push.`n2. Write the note.`n`nCompaction keeps the message." 'the Checkpoints part alone, after one line that says why'
     # A playbook with no such part: one line that names the playbook. No playbook: no hook.
     Set-Content $playbook "# Playbook`n`n**Turns.** Few.`n" -Encoding utf8
     & $hooks.GetCommand (New-Context @{ Run = $run; Settings = $own }) | Out-Null

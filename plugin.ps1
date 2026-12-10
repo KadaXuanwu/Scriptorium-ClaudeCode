@@ -10,9 +10,6 @@ $OnMac = -not $OnWindows -and [bool]$IsMacOS
 # The plugin's models.json: it holds every value that changes with Claude's models and plans.
 $ModelsFile = Join-Path $PSScriptRoot 'models.json'
 
-# The plugin's playbook: a run gets its part on stopped background work again after a compaction (Get-AfterCompact).
-$PlaybookFile = Join-Path $PSScriptRoot 'PLAYBOOK.md'
-
 # models.json as an object, read again at each use, as the base reads it.
 function Read-PluginModels {
     return [System.IO.File]::ReadAllText($ModelsFile) | ConvertFrom-Json
@@ -406,11 +403,7 @@ function Get-AfterCompact([string] $queueDir) {
     if (-not $part) {
         return "Your context was compacted. Read the checkpoint rules of $($playbook.Replace('\', '/')) again."
     }
-    # This plugin's rule on stopped background work too: a run needs it at a wakeup, long after it read the playbook.
-    $stopped = [regex]::Match([System.IO.File]::ReadAllText($PlaybookFile),
-        '(?ms)^\*\*Stopped background work\.\*\*.*?(?=^\*\*)').Value.Trim()
-    return "Your context was compacted, and the playbooks are not in it any more. Their part on checkpoints:`n`n$part" +
-        $(if ($stopped) { "`n`n$stopped" })
+    return "Your context was compacted, and the playbooks are not in it any more. Their part on checkpoints:`n`n$part"
 }
 
 # The command of a run, or with -Compact of the compaction of its session: @{ FilePath; Arguments; Env }. It writes
