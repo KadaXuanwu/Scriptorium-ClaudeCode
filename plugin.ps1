@@ -224,6 +224,21 @@ function Read-Result([string] $text) {
     return $line | ConvertFrom-Json
 }
 
+# Whether a run that ended its turn waits to go on: its last list of background work (a subagent, a Bash job) names
+# some, or its last turn scheduled a wakeup. Its process then stays, with nothing new in its log, and is not hung.
+function Test-RunWaiting([string] $text) {
+    $lists = [regex]::Matches($text, '"subtype":"background_tasks_changed","tasks":\[(.)')
+    if ($lists.Count -and $lists[$lists.Count - 1].Groups[1].Value -ne ']') {
+        return $true
+    }
+    $lines = @($text -split "`n")
+    $results = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -like '*"type":"result"*' })
+    # The last turn starts after the result before the last. The words are the wakeup tool's answer.
+    # shortcut: a wakeup of an earlier turn that is still to come is not seen, upgrade when such a run is ended.
+    $from = if ($results.Count -gt 1) { $results[-2] } else { 0 }
+    return [bool]($lines[$from..($lines.Count - 1)] -like '*"Next wakeup scheduled for *')
+}
+
 # The plan's usage from a log's last (or first) rate_limit_event, as the base reads it (ReadUsage): each window's
 # share used and reset, and the window whose limit refused the request ('account' when the event names none).
 function Read-UsageEvent([string] $text, [bool] $first) {
@@ -561,6 +576,8 @@ function Get-RunCommand($ctx, [switch] $Compact) {
         $result = Read-Result $text
         $run = @{
             Session = [regex]::Match($text, '"session_id":"([^"]+)"').Groups[1].Value; Ended = [bool]$result; Error = $false
+            # 10 minutes more than Claude Code's own wait: it ends a run whose wait ran out, the base only a hung one.
+            WaitSeconds = $(if ($result -and (Test-RunWaiting $text)) { $BackgroundWaitMs / 1000 + 600 } else { 0 })
             Kind = ''; Window = ''; Capped = $false; Text = ''; Worked = $false; Cost = 0.0; Numbers = $null
         }
         try {

@@ -120,7 +120,8 @@ This plugin still reads them.
 - **60 minutes for background work:** a run that ends its turn to wait for a subagent or a background Bash job waits
   up to 60 minutes after its last turn (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`; Claude Code's own limit is 10 minutes).
   Then Claude Code stops that work. A run with nothing else to wait for ends there: with no PR and no question, its
-  ticket is parked as a stuck run. A run that scheduled a wakeup (`ScheduleWakeup`) goes on, and Claude Code does not
+  ticket is parked as a stuck run. While a run waits so, for this work or for a wakeup, the worker script does not
+  take its quiet process for a hung one: `ReadRun` gives it 70 minutes (`WaitSeconds`). A run that scheduled a wakeup (`ScheduleWakeup`) goes on, and Claude Code does not
   tell it of the stop: runs were seen to wait for a stopped subagent as if it still worked (2026-12-10). The
   wakeup tool is not blocked: runs wait with it for work outside Claude Code, such as a test run in the Unity editor
   (502 calls in 143 of 862 logs of one project's workers). Each turn of a run starts

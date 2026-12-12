@@ -95,6 +95,17 @@ try {
     Assert-Equal (Call Get-RunNumbers $own).advisorCost 0 'a 1M context model is the run own'
     Assert-Equal (Call Get-RunNumbers ($log -replace '"subtype":"init"', '"subtype":"other"')).advisorCost 0 'no init line'
     Assert-Equal (Call Get-RunNumbers '').requests 0 'an empty log'
+    # A run that ended its turn and waits (WaitSeconds): open background work, or a wakeup its last turn scheduled.
+    $open = '{"type":"system","subtype":"background_tasks_changed","tasks":[{"task_id":"b1","task_type":"local_bash"}],"uuid":"u"}'
+    $closed = '{"type":"system","subtype":"background_tasks_changed","tasks":[],"uuid":"u"}'
+    $wakeup = '{"type":"user","message":{"role":"user","content":[{"tool_use_id":"t3","type":"tool_result","content":"Next wakeup scheduled for 04:12:00 (in 1849s)."}]}}'
+    $result = '{"duration_api_ms":3,"type":"result","subtype":"success","is_error":false,"total_cost_usd":4,"result":"I wait."}'
+    Assert-Equal $end.WaitSeconds 0 'a run that finished waits for nothing'
+    Assert-Equal (& $hooks.ReadRun (New-Context @{ Text = "$log`n$open`n$result" })).WaitSeconds 4200 'open background work: 10 minutes more than the 60'
+    Assert-Equal (& $hooks.ReadRun (New-Context @{ Text = "$log`n$open`n$result`n$closed" })).WaitSeconds 0 'background work that ended'
+    Assert-Equal (& $hooks.ReadRun (New-Context @{ Text = "$log`n$wakeup`n$result" })).WaitSeconds 4200 'a wakeup scheduled in the last turn'
+    Assert-Equal (& $hooks.ReadRun (New-Context @{ Text = "$log`n$wakeup`n$result`n$result" })).WaitSeconds 0 'a wakeup of an earlier turn'
+    Assert-Equal (& $hooks.ReadRun (New-Context @{ Text = $open })).WaitSeconds 0 'no result: the run still works'
     $none = & $hooks.ReadRun (New-Context @{ Text = '{"type":"system","subtype":"init","session_id":"s-8"}' })
     Assert-Equal "$($none.Session) $($none.Ended) $($none.Worked)" 's-8 False False' 'a log with no result: the process died'
 
