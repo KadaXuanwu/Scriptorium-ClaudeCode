@@ -257,6 +257,12 @@ try {
     Assert-Equal (Get-Content $mcp -Raw) '{"mcpServers":{}}' 'an MCP config with no server'
     Assert-Equal (((Get-Content $settingsFile -Raw | ConvertFrom-Json).PSObject.Properties.Name | Where-Object { $_ -in 'advisorModel', 'hooks' }) -join ',') '' 'no advisor in the settings, and no hook with no playbook'
 
+    # A tool that a rule names, with or without a pattern, is not blocked: a block would win over the rule.
+    $web = @{ allowedTools = @('WebFetch(domain:docs.example.com)', 'WebSearch') }
+    $command = & $hooks.GetCommand (New-Context @{ Run = $bareRun; Settings = $web })
+    $blocked = [regex]::Match($command.Arguments -join ' ', '--disallowedTools "([^"]+)"').Groups[1].Value
+    Assert-Equal $blocked ((& $module { $UnusedTools }) -replace 'WebFetch,WebSearch,', '') 'a tool that a rule names is not blocked'
+
     # A run whose complexity has subagents on: the tool that starts them is not blocked, and nothing else changes.
     $command = & $hooks.GetCommand (New-Context @{ Run = $bareRun + @{ Subagents = $true } })
     $blocked = [regex]::Match($command.Arguments -join ' ', '--disallowedTools "([^"]+)"').Groups[1].Value

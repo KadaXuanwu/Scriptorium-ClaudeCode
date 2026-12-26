@@ -434,7 +434,9 @@ function Get-AfterCompact([string] $queueDir) {
 #   prompt and no turn of the run, as the run would need to read the part itself. `cat` is in Git Bash, sh and
 #   PowerShell, the shells that Claude Code runs a hook's command in.
 # - The tool that starts subagents (Task) only for a run whose complexity has them on (the base's docs/CONFIG.md,
-#   Subagents). A subagent gets the run's tools and rules, so it has no web tool either.
+#   Subagents). A subagent gets the run's tools and rules.
+# - A tool that a rule names is not blocked: a block wins over a rule, and auto mode's check may read a blocked web
+#   tool as the owner's no to the web and refuse `curl` too (refusals "User Deny Rules" in 4 runs, 2026-12-25).
 # - The same arguments for the run and for its compaction: the cache holds only for the same model, tools and settings.
 #   The cap (--max-budget-usd) and the compact window are the run's alone.
 function Get-RunCommand($ctx, [switch] $Compact) {
@@ -444,7 +446,8 @@ function Get-RunCommand($ctx, [switch] $Compact) {
     [System.IO.File]::WriteAllText($mcpConfig, (@{ mcpServers = $servers } | ConvertTo-Json -Depth 8 -Compress))
     $runSettings = Join-Path $ctx.QueueDir 'run-settings.json'
     $advisorSetting = if ($run.Advisor) { ",`"advisorModel`":`"$($run.Advisor)`"" } else { '' }
-    $allow = ConvertTo-Json -InputObject @(Get-ToolRules $run $ctx.Settings.allowedTools) -Compress
+    $rules = Get-ToolRules $run $ctx.Settings.allowedTools
+    $allow = ConvertTo-Json -InputObject @($rules) -Compress
     $hookSetting = ''
     $afterCompact = Get-AfterCompact $ctx.QueueDir
     if ($afterCompact) {
@@ -456,7 +459,8 @@ function Get-RunCommand($ctx, [switch] $Compact) {
     [System.IO.File]::WriteAllText($runSettings, '{"includeCoAuthoredBy":false,"attribution":{"commit":"","pr":""},' +
         '"disableBundledSkills":true,"syncClaudeAiSkills":false,' +
         '"permissions":{"allow":' + $allow + '}' + $advisorSetting + $hookSetting + '}')
-    $blocked = if ($run.Subagents) { ($UnusedTools -split ',' | Where-Object { $_ -ne 'Task' }) -join ',' } else { $UnusedTools }
+    $given = @($rules | ForEach-Object { ($_ -split '\(')[0] }) + $(if ($run.Subagents) { 'Task' })
+    $blocked = ($UnusedTools -split ',' | Where-Object { $_ -notin $given }) -join ','
     $sessionArgs = @('--permission-mode', 'auto', '--mcp-config', "`"$mcpConfig`"",
         '--strict-mcp-config', '--settings', "`"$runSettings`"",
         '--disallowedTools', "`"$blocked`"", '--output-format', 'stream-json', '--verbose',

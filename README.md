@@ -114,9 +114,13 @@ Rules in Claude Code's own syntax go in this plugin's entry in `scriptorium.json
 Only Claude Code reads them there. `allowedTools` at the top of `scriptorium.json` and the rules other plugins give are
 the older form: every provider gets them, so a project with workers on another tool sends it Claude Code's rules too.
 This plugin still reads them.
+
+A tool that a rule names is no longer blocked (Token savings, above), so a project whose runs read the web names
+`WebFetch` and `WebSearch` here. While those two are blocked, auto mode's check may refuse `curl` as well.
+
 - **Only the plugins' MCP servers, no unused tool and no unused skill** (Token savings, above).
 - **Subagents, where the run's complexity has them on:** the run then has the `Task` tool. A subagent gets the run's
-  tools and rules: no `WebFetch` and no `WebSearch`, as the run itself.
+  tools and rules: no `WebFetch` and no `WebSearch`, unless a rule names them.
 - **60 minutes for background work:** a run that ends its turn to wait for a subagent or a background Bash job waits
   up to 60 minutes after its last turn (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`; Claude Code's own limit is 10 minutes).
   Then Claude Code stops that work. A run with nothing else to wait for ends there: with no PR and no question, its
